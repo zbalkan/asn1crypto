@@ -1,5 +1,9 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore:
+      - ci/ml-dsa-qualification
+  pull_request:
 
 jobs:
   build-windows:

@@ -1,0 +1,62 @@
+name: ML-DSA qualification
+on:
+  push:
+    branches:
+      - ci/ml-dsa-qualification
+permissions:
+  contents: read
+jobs:
+  regression:
+    name: Python ${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022, macos-14]
+        python: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        include:
+          - os: windows-2022
+            python: '3.6'
+          - os: windows-2022
+            python: '3.7'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run complete asn1crypto suite
+        run: python -c "import sys, unittest, tests, asn1crypto; print(sys.version); print(asn1crypto.__file__); result = unittest.TextTestRunner(verbosity=2).run(tests.make_suite()); sys.exit(not result.wasSuccessful())"
+  rfc-vectors:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install exact checkout
+        run: python -m pip install --no-deps .
+      - name: Parse RFC 9881 Appendix C examples
+        run: python qualification/verify_mldsa.py rfc
+  windows-interoperability:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install original dependency versions
+        run: python -m pip install asn1crypto==1.5.1 cryptolyzer==1.6.1 cryptodatahub==1.6.1 cryptoparser==1.6.1 certvalidator==0.11.1 oscrypto==1.3.0 certifi==2026.11.20
+      - name: Acquire and fingerprint-check pilot roots; reproduce baseline exception
+        run: python qualification/verify_mldsa.py baseline
+      - name: Install the exact patched checkout
+        run: python -m pip install --no-deps --force-reinstall .
+      - name: Test all seven real pilot certificates
+        run: python qualification/verify_mldsa.py pilots
+      - name: Exercise CryptoLyzer trust-root parsing in-process
+        run: python qualification/verify_mldsa.py cryptolyzer
+      - name: End-to-end CryptoLyzer scan
+        timeout-minutes: 8
+        run: cryptolyze tls all example.com
