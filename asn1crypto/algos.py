@@ -401,7 +401,7 @@ class SignedDigestAlgorithm(_ForceNullParameters, Sequence):
         """
         :return:
             A unicode string of "rsassa_pkcs1v15", "rsassa_pss", "dsa",
-            "ecdsa", "ed25519" or "ed448"
+            "ecdsa", "ed25519", "ed448", "mldsa44", "mldsa65" or "mldsa87"
         """
 
         algorithm = self['algorithm'].native
@@ -451,6 +451,9 @@ class SignedDigestAlgorithm(_ForceNullParameters, Sequence):
             'ecdsa': 'ecdsa',
             'ed25519': 'ed25519',
             'ed448': 'ed448',
+            'mldsa44': 'mldsa44',
+            'mldsa65': 'mldsa65',
+            'mldsa87': 'mldsa87',
         }
         if algorithm in algo_map:
             return algo_map[algorithm]
