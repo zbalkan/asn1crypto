@@ -947,6 +947,10 @@ class PrivateKeyInfo(Sequence):
         """
         :return:
             The bit size of the private key, as an integer
+
+        :raises:
+            ValueError - for ML-DSA keys, where the private key may be stored
+            as a seed, an expanded key, or both
         """
 
         if self._bit_size is None:
@@ -956,6 +960,8 @@ class PrivateKeyInfo(Sequence):
                 prime = self['private_key_algorithm']['parameters']['p'].native
             elif self.algorithm == 'ec':
                 prime = self['private_key'].parsed['private_key'].native
+            elif self.algorithm in ('mldsa44', 'mldsa65', 'mldsa87'):
+                raise ValueError('ML-DSA private key size is undefined for multiple encodings')
             self._bit_size = int(math.ceil(math.log(prime, 2)))
             modulus = self._bit_size % 8
             if modulus != 0:
@@ -1282,12 +1288,16 @@ class PublicKeyInfo(Sequence):
     def bit_size(self):
         """
         :return:
-            The bit size of the public key, as an integer
+            The bit size of the public key, as an integer. For ML-DSA,
+            this is the length of the raw public key in bits, not its
+            cryptographic security strength.
         """
 
         if self._bit_size is None:
             if self.algorithm == 'ec':
                 self._bit_size = int(((len(self['public_key'].native) - 1) / 2) * 8)
+            elif self.algorithm in ('mldsa44', 'mldsa65', 'mldsa87'):
+                self._bit_size = len(self['public_key'].native) * 8
             else:
                 if self.algorithm == 'rsa' or self.algorithm == 'rsassa_pss':
                     prime = self['public_key'].parsed['modulus'].native
